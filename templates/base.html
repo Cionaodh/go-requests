@@ -1,0 +1,56 @@
+{{define "header"}}
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{{.}}</title>
+		<style>
+			body {
+				font:
+					1rem system-ui,
+					sans-serif;
+				max-width: 52rem;
+				margin: 2rem auto;
+				padding: 0 1rem;
+			}
+			input,
+			textarea,
+			select,
+			button {
+				font: inherit;
+			}
+			label {
+				display: block;
+				margin: 0.8rem 0;
+			}
+			input,
+			textarea,
+			select {
+				display: block;
+				width: min(100%, 32rem);
+				padding: 0.45rem;
+				box-sizing: border-box;
+			}
+			button {
+				padding: 0.45rem 0.8rem;
+			}
+			dt {
+				font-weight: bold;
+				margin-top: 0.8rem;
+			}
+			dd {
+				margin-left: 0;
+				white-space: pre-wrap;
+			}
+			.error {
+				color: #a32020;
+			}
+		</style>
+	</head>
+	<body>
+		<nav><a href="/">Заявки</a></nav>
+		<main>{{end}} {{define "footer"}}</main>
+	</body>
+</html>
+{{end}}
