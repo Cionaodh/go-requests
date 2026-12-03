@@ -1,13 +1,14 @@
 {{template "header" .Title}}
 <h1>{{.Title}}</h1>
 <dl>
-	<dt>Автор</dt>
-	<dd>{{.Author}}</dd>
-	<dt>Категория</dt>
-	<dd>{{.Category}}</dd>
-	<dt>Приоритет</dt>
-	<dd>{{.Priority}}</dd>
-	<dt>Описание</dt>
-	<dd>{{.Description}}</dd>
+  <dt>Автор</dt><dd>{{.Author}}</dd>
+  <dt>Категория</dt><dd>{{.Category}}</dd>
+  <dt>Приоритет</dt><dd>{{.Priority}}</dd>
+  <dt>Описание</dt><dd>{{.Description}}</dd>
 </dl>
+<p><a href="/requests/{{.ID}}/edit">Редактировать</a></p>
+<form method="post" action="/requests/{{.ID}}/delete"
+      onsubmit="return confirm('Удалить заявку?')">
+  <button type="submit">Удалить</button>
+</form>
 {{template "footer"}}

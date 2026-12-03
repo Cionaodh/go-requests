@@ -1,13 +1,13 @@
 {{template "header" "Список заявок"}}
 <h1>Список заявок</h1>
+<p><a href="/requests/new">Создать заявку</a></p>
 {{if .}}
 <ul>
-	{{range .}}
-	<li>
-		<a href="/requests/{{.ID}}">{{.Title}}</a> — {{.Category}}, {{.Priority}}
-	</li>
-	{{end}}
+  {{range .}}
+  <li><a href="/requests/{{.ID}}">{{.Title}}</a> — {{.Category}}, {{.Priority}}</li>
+  {{end}}
 </ul>
 {{else}}
 <p>Заявок пока нет.</p>
-{{end}} {{template "footer"}}
+{{end}}
+{{template "footer"}}
