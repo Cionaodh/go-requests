@@ -1,0 +1,32 @@
+{{template "header" "Форма заявки"}}
+<h1>{{if .Request.ID}}Редактирование заявки{{else}}Новая заявка{{end}}</h1>
+{{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+<form method="post" action="{{.Action}}">
+  <label>Автор
+    <input name="author" value="{{.Request.Author}}" required maxlength="80">
+  </label>
+  <label>Тема
+    <input name="title" value="{{.Request.Title}}" required maxlength="120">
+  </label>
+  <label>Описание
+    <textarea name="description" required maxlength="2000" rows="5">{{.Request.Description}}</textarea>
+  </label>
+  <label>Категория
+    <select name="category" required>
+      <option value="">Выберите категорию</option>
+      {{range .Categories}}
+      <option value="{{.}}" {{if eq . $.Request.Category}}selected{{end}}>{{.}}</option>
+      {{end}}
+    </select>
+  </label>
+  <label>Приоритет
+    <select name="priority" required>
+      <option value="">Выберите приоритет</option>
+      {{range .Priorities}}
+      <option value="{{.}}" {{if eq . $.Request.Priority}}selected{{end}}>{{.}}</option>
+      {{end}}
+    </select>
+  </label>
+  <button type="submit">Сохранить</button>
+</form>
+{{template "footer"}}

@@ -39,6 +39,7 @@ func main() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok\n"))
 	})
+	app.registerEditRoutes(mux)
 
 	server := &http.Server{
 		Addr:              address,
