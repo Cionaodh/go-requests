@@ -1,0 +1,77 @@
+---
+- name: Доставить и запустить веб-приложение без упаковки в образ
+  hosts: servers
+  vars:
+    app_root: /var/lib/lab-state
+    supervisor: [supervisorctl, "-c", /etc/lab-supervisord.conf]
+  tasks:
+    - name: Создать каталог для программы
+      ansible.builtin.file:
+        path: "{{ app_root }}/bin"
+        state: directory
+        mode: "0755"
+
+    - name: Создать каталог с данными приложения
+      ansible.builtin.file:
+        path: "{{ app_root }}/native"
+        state: directory
+        owner: appuser
+        group: appuser
+        mode: "0700"
+
+    - name: Доставить исполняемый файл
+      ansible.builtin.copy:
+        src: "{{ native_binary }}"
+        dest: "{{ app_root }}/bin/go-requests"
+        mode: "0755"
+      register: binary_copy
+
+    - name: Описать службу приложения
+      ansible.builtin.copy:
+        dest: "{{ app_root }}/services/go-requests-native.ini"
+        mode: "0644"
+        content: |
+          [program:go-requests-native]
+          command=/var/lib/lab-state/bin/go-requests
+          directory=/var/lib/lab-state
+          user=appuser
+          environment=APP_ADDR="0.0.0.0:8083",APP_DATA="/var/lib/lab-state/native/requests.json"
+          autostart=true
+          autorestart=true
+          stdout_logfile=/var/lib/lab-state/go-requests-native.log
+          redirect_stderr=true
+      register: service_config
+
+    - name: Применить обновлённый конфигурационный файл
+      ansible.builtin.command:
+        argv: "{{ supervisor + ['update'] }}"
+      when: service_config.changed
+
+    - name: Получить состояние службы
+      ansible.builtin.command:
+        argv: "{{ supervisor + ['status', 'go-requests-native'] }}"
+      register: service_status
+      changed_when: false
+      failed_when: false
+
+    - name: Перезапустить службу после замены программы
+      ansible.builtin.command:
+        argv: "{{ supervisor + ['restart', 'go-requests-native'] }}"
+      when:
+        - binary_copy.changed
+        - not service_config.changed
+        - "'RUNNING' in service_status.stdout"
+
+    - name: Запустить остановленную службу
+      ansible.builtin.command:
+        argv: "{{ supervisor + ['start', 'go-requests-native'] }}"
+      when: "'RUNNING' not in service_status.stdout"
+
+    - name: Дождаться HTTP-ответа от приложения
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8083/healthz
+        status_code: 200
+      register: health
+      until: health.status | default(0) == 200
+      retries: 12
+      delay: 2

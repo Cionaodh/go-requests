@@ -1,0 +1,26 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server.Dockerfile
+    privileged: true
+    hostname: go-requests-server
+    environment:
+      LAB_SSH_PUBLIC_KEY: "${LAB_SSH_PUBLIC_KEY:?Укажите открытый ключ лаборатории}"
+    ports:
+      - "127.0.0.1:18083:8083"
+      - "127.0.0.1:18085:8085"
+    volumes:
+      - server-state:/var/lib/lab-state
+      - server-docker:/var/lib/docker
+    networks:
+      lab:
+        aliases:
+          - go-requests-server
+networks:
+  lab:
+    external: true
+    name: go-requests-lab
+volumes:
+  server-state:
+  server-docker:

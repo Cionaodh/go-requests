@@ -49,3 +49,5 @@ func main() {
 	log.Printf("Веб-приложение слушает %s", address)
 	log.Fatal(server.ListenAndServe())
 }
+
+// Изменение 1
