@@ -1,0 +1,8 @@
+.git
+.lab
+bin
+data
+infra
+Jenkinsfile
+README.md
+*.exe
