@@ -2,3 +2,5 @@
 /data/
 /.lab/
 *.exe
+*.vdi
+*.iso

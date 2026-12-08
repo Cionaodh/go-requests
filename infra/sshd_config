@@ -1,9 +1,0 @@
-Port 22
-HostKey /var/lib/lab-state/ssh/host_ed25519
-PermitRootLogin prohibit-password
-PubkeyAuthentication yes
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitEmptyPasswords no
-AllowUsers root
-Subsystem sftp internal-sftp

@@ -10,19 +10,20 @@ go run .
 
 ## Учебный стенд
 
-После подготовки сети и SSH-ключей:
+Подготовка: [VM и Ansible](docs/practice-3.md), [Jenkins и agent](docs/practice-4.md), [доставка образа](docs/practice-5.md).
+
+После первоначальной настройки:
 
 ```powershell
-docker compose --env-file .lab/server.env -p go-requests-server -f infra/server.compose.yaml up -d
-docker compose -p go-requests-ci -f infra/jenkins.compose.yaml up -d --build
+& 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' startvm go-requests-server --type headless
+docker compose --env-file .lab/jenkins-agent.env -p go-requests-ci -f infra/jenkins.compose.yaml up -d
 ```
 
-Jenkins: http://127.0.0.1:18080, задание `go-requests`.
-
-| Практика | Приложение |
+| Сервис | Адрес |
 |---|---|
-| 3 — доставка бинарника | http://127.0.0.1:18083 |
-| 4 — контейнер на сборщике | http://127.0.0.1:18084 |
-| 5 — контейнер на сервере | http://127.0.0.1:18085 |
+| Jenkins | http://127.0.0.1:18080 |
+| Бинарник на VM, практика 3 | http://127.0.0.1:28083 |
+| Контейнер на сборщике, практика 4 | http://127.0.0.1:18084 |
+| Контейнер на VM, практика 5 | http://127.0.0.1:28085 |
 
-Для остановки используйте те же команды Compose с `stop` вместо `up -d`. Данные находятся в именованных томах Docker.
+[Порядок показа](docs/demo.md). Остановка и возобновление описаны в инструкциях. Данные VM и Docker-тома сохраняются между запусками.
