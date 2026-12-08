@@ -36,5 +36,21 @@ pipeline {
                 '''
             }
         }
+        stage('Deploy with Ansible') {
+            steps {
+                sh '''
+                    set -eu
+                    mkdir -p .lab
+                    docker image save --output .lab/image.tar "$APP_IMAGE"
+                    APP_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$APP_IMAGE")
+                    ansible-playbook -i infra/inventory.ini infra/deploy-image.yml \
+                        --private-key /run/lab-ssh/id_ed25519 \
+                        -e "image_ref=$APP_IMAGE" -e "image_id=$APP_IMAGE_ID" \
+                        -e "image_archive=$WORKSPACE/.lab/image.tar"
+                    sh infra/verify-http.sh http://go-requests-server:8085/healthz
+                    rm -f .lab/image.tar
+                '''
+            }
+        }
     }
 }
