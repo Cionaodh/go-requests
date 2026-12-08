@@ -1,0 +1,43 @@
+services:
+  builder:
+    image: docker:28.4.0-dind
+    hostname: go-requests-builder
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    ports:
+      - "127.0.0.1:18084:8080"
+    volumes:
+      - builder-certs:/certs/client
+      - builder-docker:/var/lib/docker
+    networks:
+      lab:
+        aliases:
+          - go-requests-builder
+  jenkins:
+    build:
+      context: .
+      dockerfile: jenkins.Dockerfile
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      DOCKER_HOST: tcp://go-requests-builder:2376
+      DOCKER_TLS_VERIFY: "1"
+      DOCKER_CERT_PATH: /certs/client
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - builder-certs:/certs/client:ro
+      - lab-ssh:/run/lab-ssh:ro
+    networks:
+      - lab
+networks:
+  lab:
+    external: true
+    name: go-requests-lab
+volumes:
+  lab-ssh:
+    external: true
+    name: go-requests-ssh
+  builder-certs:
+  builder-docker:
+  jenkins-home:
