@@ -1,0 +1,17 @@
+[Unit]
+Description=Приложение заявок в ИТ-поддержку
+After=network.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_root }}
+ExecStart={{ app_root }}/bin/go-requests
+Environment="APP_ADDR=0.0.0.0:{{ native_port }}"
+Environment="APP_DATA={{ native_data_dir }}/requests.json"
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

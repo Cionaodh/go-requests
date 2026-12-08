@@ -1,0 +1,11 @@
+---
+app_user: appuser
+app_root: /opt/go-requests
+native_port: 8083
+native_data_dir: /var/lib/go-requests-native
+container_name: go-requests-remote
+container_port: 8085
+container_volume: go-requests-remote-data
+container_environment:
+  APP_ADDR: "0.0.0.0:8080"
+  APP_DATA: /data/requests.json
