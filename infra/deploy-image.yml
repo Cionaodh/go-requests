@@ -1,0 +1,90 @@
+---
+- name: Доставить готовый Docker-образ и запустить контейнер
+  hosts: servers
+  vars:
+    app_root: /var/lib/lab-state
+    container_name: go-requests-remote
+  tasks:
+    - name: Проверить параметры образа
+      ansible.builtin.assert:
+        that:
+          - image_ref is match('^go-requests:git-[0-9a-f]{12}-[0-9]+$')
+          - image_id is match('^sha256:[0-9a-f]{64}$')
+
+    - name: Проверить наличие образа на сервере
+      ansible.builtin.command:
+        argv: [docker, image, inspect, "{{ image_ref }}"]
+      register: image_before
+      changed_when: false
+      failed_when: image_before.rc not in [0, 1]
+
+    - name: Загрузить точную версию образа при необходимости
+      when: image_before.rc != 0 or (image_before.stdout | from_json | first).Id != image_id
+      block:
+        - name: Передать tar-архив с машины Jenkins
+          ansible.builtin.copy:
+            src: "{{ image_archive }}"
+            dest: "{{ app_root }}/go-requests-image.tar"
+            mode: "0600"
+
+        - name: Загрузить архив в Docker Engine сервера
+          ansible.builtin.command:
+            argv: [docker, image, load, --input, "{{ app_root }}/go-requests-image.tar"]
+
+    - name: Считать идентификатор загруженного образа
+      ansible.builtin.command:
+        argv: [docker, image, inspect, "{{ image_ref }}"]
+      register: loaded_image
+      changed_when: false
+
+    - name: Сверить идентификатор с полученным от Jenkins
+      ansible.builtin.assert:
+        that:
+          - (loaded_image.stdout | from_json | first).Id == image_id
+
+    - name: Получить состояние предыдущего контейнера
+      ansible.builtin.command:
+        argv: [docker, container, inspect, "{{ container_name }}"]
+      register: current_container
+      changed_when: false
+      failed_when: current_container.rc not in [0, 1]
+
+    - name: Определить необходимость замены
+      ansible.builtin.set_fact:
+        replace_container: >-
+          {{ current_container.rc != 0 or
+             (current_container.stdout | from_json | first).Image != image_id or
+             (current_container.stdout | from_json | first).Config.Image != image_ref or
+             not (current_container.stdout | from_json | first).State.Running }}
+
+    - name: Удалить только предыдущий контейнер этого приложения
+      ansible.builtin.command:
+        argv: [docker, container, rm, -f, "{{ container_name }}"]
+      when: replace_container and current_container.rc == 0
+
+    - name: Запустить контейнер из загруженного образа
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --pull=never
+          - --name
+          - "{{ container_name }}"
+          - --restart
+          - unless-stopped
+          - --publish
+          - "8085:8080"
+          - --mount
+          - type=volume,source=go-requests-remote-data,target=/data
+          - "{{ image_ref }}"
+      when: replace_container
+
+    - name: Проверить приложение на сервере
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8085/healthz
+        status_code: 200
+      register: health
+      until: health.status | default(0) == 200
+      retries: 12
+      delay: 2
