@@ -1,5 +1,8 @@
 pipeline {
-    agent any
+    agent { label 'lab-builder' }
+    environment {
+        VM_APP_URL = 'http://host.docker.internal:28085'
+    }
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
@@ -33,23 +36,31 @@ pipeline {
                         --mount type=volume,source=go-requests-local-data,target=/data \
                         "$APP_IMAGE"
                     sh infra/verify-http.sh http://go-requests-builder:8080/healthz
+                    python3 infra/check-app.py http://go-requests-builder:8080
                 '''
             }
         }
         stage('Deploy with Ansible') {
             steps {
-                sh '''
-                    set -eu
-                    mkdir -p .lab
-                    docker image save --output .lab/image.tar "$APP_IMAGE"
-                    APP_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$APP_IMAGE")
-                    ansible-playbook -i infra/inventory.ini infra/deploy-image.yml \
-                        --private-key /run/lab-ssh/id_ed25519 \
-                        -e "image_ref=$APP_IMAGE" -e "image_id=$APP_IMAGE_ID" \
-                        -e "image_archive=$WORKSPACE/.lab/image.tar"
-                    sh infra/verify-http.sh http://go-requests-server:8085/healthz
-                    rm -f .lab/image.tar
-                '''
+                withCredentials([
+                    sshUserPrivateKey(credentialsId: 'go-requests-vm', keyFileVariable: 'VM_SSH_KEY'),
+                    file(credentialsId: 'go-requests-vm-hosts', variable: 'VM_SSH_HOSTS')
+                ]) {
+                    sh '''
+                        set -eu
+                        mkdir -p .lab
+                        docker image save --output .lab/image.tar "$APP_IMAGE"
+                        APP_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$APP_IMAGE")
+                        ansible-playbook -i infra/inventory.ini infra/deploy-image.yml \
+                            --private-key "$VM_SSH_KEY" \
+                            --ssh-common-args "-o StrictHostKeyChecking=yes -o UserKnownHostsFile=$VM_SSH_HOSTS -o IdentitiesOnly=yes" \
+                            -e "image_ref=$APP_IMAGE" -e "image_id=$APP_IMAGE_ID" \
+                            -e "image_archive=$WORKSPACE/.lab/image.tar"
+                        sh infra/verify-http.sh "$VM_APP_URL/healthz"
+                        python3 infra/check-app.py "$VM_APP_URL"
+                        rm -f .lab/image.tar
+                    '''
+                }
             }
         }
     }
