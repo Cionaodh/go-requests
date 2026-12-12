@@ -14,13 +14,13 @@
 
     - name: Создать каталог доставки
       ansible.builtin.file:
-        path: "{{ app_root }}"
+        path: '{{ app_root }}'
         state: directory
-        mode: "0755"
+        mode: '0755'
 
     - name: Проверить наличие образа
       ansible.builtin.command:
-        argv: [docker, image, inspect, "{{ image_ref }}"]
+        argv: [docker, image, inspect, '{{ image_ref }}']
       register: image_before
       changed_when: false
       failed_when: image_before.rc not in [0, 1]
@@ -30,17 +30,17 @@
       block:
         - name: Передать архив
           ansible.builtin.copy:
-            src: "{{ image_archive }}"
-            dest: "{{ app_root }}/image.tar"
-            mode: "0600"
+            src: '{{ image_archive }}'
+            dest: '{{ app_root }}/image.tar'
+            mode: '0600'
 
         - name: Загрузить образ
           ansible.builtin.command:
-            argv: [docker, image, load, --input, "{{ app_root }}/image.tar"]
+            argv: [docker, image, load, --input, '{{ app_root }}/image.tar']
 
     - name: Получить ID загруженного образа
       ansible.builtin.command:
-        argv: [docker, image, inspect, "{{ image_ref }}"]
+        argv: [docker, image, inspect, '{{ image_ref }}']
       register: loaded_image
       changed_when: false
 
@@ -51,17 +51,17 @@
 
     - name: Обеспечить нужную конфигурацию контейнера
       community.docker.docker_container:
-        name: "{{ container_name }}"
-        image: "{{ image_ref }}"
+        name: '{{ container_name }}'
+        image: '{{ image_ref }}'
         image_name_mismatch: recreate
         pull: never
         state: started
         restart_policy: unless-stopped
         published_ports:
-          - "{{ container_port }}:8080"
+          - '{{ container_port }}:8080'
         volumes:
-          - "{{ container_volume }}:/data"
-        env: "{{ container_environment }}"
+          - '{{ container_volume }}:/data'
+        env: '{{ container_environment }}'
         comparisons:
           env: strict
           volumes: strict
@@ -70,7 +70,7 @@
 
     - name: Проверить приложение
       ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ container_port }}/healthz"
+        url: 'http://127.0.0.1:{{ container_port }}/healthz'
         status_code: 200
       register: health
       until: health.status | default(0) == 200

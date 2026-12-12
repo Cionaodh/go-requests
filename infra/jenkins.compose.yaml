@@ -3,6 +3,9 @@ services:
     image: docker:28.4.0-dind
     hostname: go-requests-builder
     privileged: true
+    # PID-файлы и сокеты не должны сохраняться между запусками.
+    tmpfs:
+      - /run
     environment:
       DOCKER_TLS_CERTDIR: /certs
     ports:

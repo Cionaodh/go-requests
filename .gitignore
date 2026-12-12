@@ -4,3 +4,4 @@
 *.exe
 *.vdi
 *.iso
+/docs/
